@@ -1,0 +1,219 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-serif: "Source Serif 4", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f6f5f2;
+    color: #18181b;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+/* Liquid Glass surface material — frosted backdrop blur, subtle top-edge specular rim, chromatic sheen */
+.liquid-glass {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(252, 252, 250, 0.62) 100%
+  );
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -0.5px 0 rgba(24, 24, 27, 0.06),
+    0 12px 32px -10px rgba(24, 24, 27, 0.14),
+    0 2px 8px -2px rgba(24, 24, 27, 0.06);
+}
+
+.liquid-glass-dark {
+  background: linear-gradient(
+    180deg,
+    rgba(36, 36, 40, 0.78) 0%,
+    rgba(22, 22, 26, 0.68) 100%
+  );
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -0.5px 0 rgba(0, 0, 0, 0.35),
+    0 14px 36px -10px rgba(0, 0, 0, 0.55);
+}
+
+.liquid-glass-warm {
+  background: linear-gradient(
+    180deg,
+    rgba(249, 242, 227, 0.84) 0%,
+    rgba(243, 234, 214, 0.72) 100%
+  );
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid rgba(255, 250, 238, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 244, 0.9),
+    0 12px 32px -10px rgba(68, 52, 28, 0.14);
+}
+
+.liquid-glass-calm {
+  background: linear-gradient(
+    180deg,
+    rgba(232, 235, 239, 0.82) 0%,
+    rgba(218, 223, 229, 0.7) 100%
+  );
+  backdrop-filter: blur(24px) saturate(135%);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 12px 32px -10px rgba(24, 32, 44, 0.14);
+}
+
+/* Higher-density frosted sheet surface so underlying book prose never reduces control legibility */
+.liquid-sheet-light {
+  background: linear-gradient(180deg, rgba(252, 252, 250, 0.94) 0%, rgba(247, 245, 240, 0.92) 100%);
+  backdrop-filter: blur(36px) saturate(150%);
+  -webkit-backdrop-filter: blur(36px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 24px 60px -16px rgba(24, 24, 27, 0.24);
+}
+.liquid-sheet-warm {
+  background: linear-gradient(180deg, rgba(247, 239, 223, 0.95) 0%, rgba(240, 231, 211, 0.93) 100%);
+  backdrop-filter: blur(36px) saturate(140%);
+  -webkit-backdrop-filter: blur(36px) saturate(140%);
+  border: 1px solid rgba(255, 250, 238, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 244, 0.9),
+    0 24px 60px -16px rgba(68, 52, 28, 0.24);
+}
+.liquid-sheet-calm {
+  background: linear-gradient(180deg, rgba(226, 230, 236, 0.95) 0%, rgba(215, 220, 227, 0.93) 100%);
+  backdrop-filter: blur(36px) saturate(135%);
+  -webkit-backdrop-filter: blur(36px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 24px 60px -16px rgba(24, 32, 44, 0.24);
+}
+.liquid-sheet-dark {
+  background: linear-gradient(180deg, rgba(28, 28, 32, 0.94) 0%, rgba(20, 20, 24, 0.92) 100%);
+  backdrop-filter: blur(36px) saturate(140%);
+  -webkit-backdrop-filter: blur(36px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 24px 60px -16px rgba(0, 0, 0, 0.65);
+}
+
+/* Subtle chromatic refraction rim on floating capsule chrome */
+.liquid-rim {
+  position: relative;
+}
+.liquid-rim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.85) 0%,
+    rgba(198, 222, 255, 0.3) 28%,
+    rgba(255, 214, 198, 0.22) 56%,
+    rgba(255, 255, 255, 0.52) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Realistic book cover binding & soft contact shadow */
+.book-cover-frame {
+  box-shadow:
+    0 22px 40px -18px rgba(20, 20, 24, 0.32),
+    0 6px 14px -6px rgba(20, 20, 24, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 4px 0 8px -4px rgba(0, 0, 0, 0.24);
+}
+
+.book-spine-crease {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.18) 0%,
+    rgba(255, 255, 255, 0.22) 3%,
+    rgba(0, 0, 0, 0.11) 6%,
+    rgba(255, 255, 255, 0.08) 8.5%,
+    rgba(0, 0, 0, 0) 14%
+  );
+}
+
+/* Custom subtle range scrubber */
+input[type="range"].reader-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 28px;
+}
+input[type="range"].reader-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+}
+input[type="range"].reader-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 0.5px solid rgba(0, 0, 0, 0.14);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  margin-top: -7px;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+input[type="range"].reader-slider:active::-webkit-slider-thumb {
+  transform: scale(1.18);
+}
+
+/* Hide scrollbars cleanly where appropriate */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

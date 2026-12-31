@@ -1,0 +1,6 @@
+{
+  "name": "Books — Liquid Glass EPUB Reader",
+  "description": "An Apple Books-inspired Liquid Glass EPUB reader with interactive 3D page-curl physics, dynamic pagination, reading themes, and the full native Android Kotlin & AGSL codebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

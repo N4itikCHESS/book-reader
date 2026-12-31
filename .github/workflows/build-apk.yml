@@ -1,0 +1,154 @@
+name: Build Books APKs
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-web-apk:
+    name: Build Web App APK (Capacitor)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Locate or extract project
+        run: |
+          PKG_PATH=$(find . -maxdepth 3 -name "package.json" -not -path "*/node_modules/*" | head -n 1)
+          if [ -z "$PKG_PATH" ]; then
+            ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+            if [ -n "$ZIP_FILE" ]; then
+              rm -rf /tmp/extracted_web
+              unzip -q "$ZIP_FILE" -d /tmp/extracted_web
+              PKG_PATH=$(find /tmp/extracted_web -maxdepth 3 -name "package.json" -not -path "*/node_modules/*" | head -n 1)
+            fi
+          fi
+          if [ -z "$PKG_PATH" ]; then
+            echo "ERROR: package.json not found."
+            ls -la
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$PKG_PATH")
+          rm -rf /tmp/app_src
+          mkdir -p /tmp/app_src
+          cp -a "$PROJECT_DIR/." /tmp/app_src/
+
+      - name: Build React/Vite web app (keeping android/ intact)
+        run: |
+          cd /tmp/app_src
+          bun install || npm install --legacy-peer-deps
+          bun run build || npx vite build
+          ls -la dist
+
+      - name: Wrap dist/ in clean Capacitor 7 Android project
+        run: |
+          rm -rf /tmp/cap_build
+          mkdir -p /tmp/cap_build
+          cp -a /tmp/app_src/dist /tmp/cap_build/dist
+          cd /tmp/cap_build
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          printf '{"appId":"com.books.reader.web","appName":"Books","webDir":"dist"}\n' > capacitor.config.json
+          npx cap add android
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          mkdir -p "$GITHUB_WORKSPACE/apk_web"
+          cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/apk_web/books-web-debug.apk"
+
+      - name: Upload Web APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: books-web-debug-apk
+          path: apk_web/books-web-debug.apk
+
+  build-native-apk:
+    name: Build Native Kotlin APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+          cache-provider: basic
+
+      - name: Locate, extract, and patch native Android code
+        run: |
+          SETTINGS_PATH=$(find . -maxdepth 4 -name "settings.gradle.kts" | head -n 1)
+          if [ -z "$SETTINGS_PATH" ]; then
+            ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+            if [ -n "$ZIP_FILE" ]; then
+              rm -rf /tmp/extracted_native
+              unzip -q "$ZIP_FILE" -d /tmp/extracted_native
+              SETTINGS_PATH=$(find /tmp/extracted_native -maxdepth 4 -name "settings.gradle.kts" | head -n 1)
+            fi
+          fi
+          if [ -z "$SETTINGS_PATH" ]; then
+            echo "ERROR: android/settings.gradle.kts not found."
+            exit 1
+          fi
+          ANDROID_DIR=$(dirname "$SETTINGS_PATH")
+          rm -rf /tmp/native_android
+          mkdir -p /tmp/native_android
+          cp -a "$ANDROID_DIR/." /tmp/native_android/
+
+          # 1. Add missing gradle.properties & proguard-rules.pro
+          cat << 'EOF' > /tmp/native_android/gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          android.nonTransitiveRClass=true
+          EOF
+          touch /tmp/native_android/app/proguard-rules.pro
+
+          # 2. Fix Long-vs-Int compile error in LibraryRepository.kt
+          REPO_FILE="/tmp/native_android/app/src/main/java/com/books/reader/data/LibraryRepository.kt"
+          sed -i 's/ambientArgb = (palette\.getMutedColor(palette\.getDominantColor(0xFF7B8794)))\.toLong()/ambientArgb = palette.getMutedColor(palette.getDominantColor(0xFF7B8794.toInt())).toLong() and 0xFFFFFFFFL/' "$REPO_FILE"
+
+          # 3. Fix unbound nextPage shader uniform in PageCurlShader.kt
+          CURL_FILE="/tmp/native_android/app/src/main/java/com/books/reader/engine/PageCurlShader.kt"
+          sed -i '/uniform shader nextPage;/d' "$CURL_FILE"
+          sed -i 's/return nextPage\.eval(fragCoord);/return half4(0.0, 0.0, 0.0, 0.0);/g' "$CURL_FILE"
+          sed -i '/half4 baseNext = nextPage\.eval(fragCoord);/d' "$CURL_FILE"
+          sed -i 's/half3 darkened = baseNext\.rgb \* (1\.0 - clamp(shadowAlpha \* shadowScale, 0\.0, 0\.72));/half aOut = half(clamp(shadowAlpha * shadowScale, 0.0, 0.72));/' "$CURL_FILE"
+          sed -i 's/return half4(darkened, 1\.0);/return half4(0.0, 0.0, 0.0, aOut);/' "$CURL_FILE"
+
+      - name: Compile Native Debug APK
+        working-directory: /tmp/native_android
+        run: |
+          gradle assembleDebug
+          mkdir -p "$GITHUB_WORKSPACE/apk_native"
+          cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/apk_native/books-native-debug.apk"
+
+      - name: Upload Native APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: books-native-debug-apk
+          path: apk_native/books-native-debug.apk
